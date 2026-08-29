@@ -4,7 +4,13 @@
     {
       "name": "hbo-catalog",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8766", "--directory", "/Users/dt/Projects/hbo/site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--directory",
+        "site"
+      ],
       "port": 8766
     }
   ]

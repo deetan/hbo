@@ -20,7 +20,7 @@ Read, in order:
 2. **`README.md`** — human-facing overview, architecture diagram, run/deploy commands.
 3. **`site/index.html`** — the entire UI (HTML + CSS + JS in one file). The faceting logic is the
    interesting part (see "Mental model").
-4. **`scripts/`** — the harvest → build → deploy pipeline (numbered 01, 01c, 02, 02b, 03, 04, 05, 06).
+4. **`scripts/`** — the harvest → build → deploy pipeline (numbered 00, 01, 01c, 02, 02b, 03, 04, 05, 06).
 
 ## Mental model
 
@@ -29,7 +29,8 @@ Two clearly separated phases:
 - **Harvest + build (manual, occasional).** HBO exposes no audio/subtitle taxonomy, so the only way to
   know each title's languages is to hit its per-title API route. The `scripts/0*` files run *inside a
   logged-in `play.hbomax.com` browser tab* (pasted via Claude-in-Chrome `javascript_tool`), using
-  cookie auth (`fetch(..., {credentials:'include'})`). They accumulate state in
+  cookie auth (`fetch(..., {credentials:'include'})`) **plus the client headers script `00` lifts from
+  the app's own traffic** — cookies alone now get a 400. They accumulate state in
   `localStorage['hbocat_v1']` (resumable), then export `site/catalog.json` via a clipboard bridge.
   Two host-side Python scripts post-process it (popularity + CSVs). Full method: HANDOFF.md §5–§6.
 - **Browse (runtime).** `site/index.html` does `fetch('./catalog.json')` and does *everything else in
@@ -77,10 +78,11 @@ The pattern for a facet is `makeFacet(stateKey, items, chipsEl, moreEl, filterEl
 audio/subs facets.
 
 **Regenerating `catalog.json`** (when HBO content drifts): follow HANDOFF.md's refresh recipe. Summary:
-browser scripts `01 → 02` (poll `02b` until done) `→ 01c → 03` (real click on the COPY button →
+browser script `00` (capture API headers) → **`localStorage.removeItem('hbocat_v1')`** → `01 → 02`
+(poll `02b` until done) `→ 01c → 03` (real click on the COPY button, aimed from a *fresh* screenshot →
 `pbpaste | base64 -D > site/catalog.json`), then host-side `python3 scripts/06-add-popularity.py` and
-`python3 scripts/04-build-from-json.py`. Sanity-check against HANDOFF.md §8 (expect ~2,400 titles,
-~138 SR/HR-audio).
+`python3 scripts/04-build-from-json.py`. Sanity-check against HANDOFF.md §8 (as of 2026-08-29: ~2,405
+titles, 145 SR/HR-audio).
 
 ## Deploy / release
 
@@ -109,11 +111,22 @@ Requires an ssh `reports` alias with access to the host (kept in `~/.ssh/config`
 
 ## Gotchas & known issues
 
+- **The API needs the app's own client headers.** Since ~2026-08 a bare cookie-auth `fetch` gets
+  **HTTP 400** `invalid.headers` — it wants `x-disco-client`, `x-disco-params` and `x-device-info`
+  (the last is *not* `x-disco-*`, despite the error naming it `disco_device_info`). Don't reconstruct
+  them: `scripts/00-api-headers.js` wraps `fetch`, lets the SPA make one call, and reuses what it sent
+  via `window.__H`. Values stay in the tab — never logged, never written to disk. HANDOFF.md §5.
+- **A refresh must start by wiping `localStorage['hbocat_v1']`.** Script `01` returns early
+  (`resumed:true`) once ≥2000 titles are stored, and it only ever *adds* — so without the wipe, titles
+  HBO has since removed stay in the catalogue and the run is a top-up, not a refresh.
 - **Serve over HTTP, not `file://`.** The page `fetch()`es `catalog.json`, which `file://` blocks.
 - **The site blocks programmatic downloads** and a localhost POST bridge (CSP `upgrade-insecure-requests`).
   The working data-out path is the **clipboard**: script 03 injects a COPY button; you must click it
   with a **real** trusted gesture (a synthetic `.click()` won't grant clipboard-write). Details:
   HANDOFF.md §6.
+- **Aim the COPY click with a fresh screenshot.** Click coordinates are read in the frame of the most
+  recent screenshot; a stale frame misses silently — the button still reads `COPY base64` instead of
+  `COPIED b64 ✓ <len>`. Always re-check that text before running `pbpaste`.
 - **base64, not raw, over the clipboard.** `pbpaste` mangles non-ASCII; script 03 emits base64 and you
   `base64 -D` it. Watch for a **clipboard race** — if the pasted length ≠ the button's reported b64
   length, something clobbered the clipboard; re-click and paste again immediately.
@@ -127,8 +140,8 @@ Requires an ssh `reports` alias with access to the host (kept in `~/.ssh/config`
 - **Cover images are live CDN URLs**, not bundled — the UI needs internet to show thumbnails. A fully
   offline copy would require downloading ~2,400 images (see HANDOFF.md §7 "Offline images").
 - **`noindex,nofollow`** is intentional in `index.html` — it's a personal tool on a public domain.
-- Script 03 **drops the ~12 "(with ASL)"/"(with BASL)" sign-language dupe editions**, so the shown
-  `count` (~2,394) is slightly under the harvested 2,406.
+- Script 03 **drops the "(with ASL)"/"(with BASL)" sign-language dupe editions**, so the shown `count`
+  is slightly under the harvested total (2026-08-29: 11 dropped, 2,405 shown of 2,416 harvested).
 
 ## What NOT to touch / do
 

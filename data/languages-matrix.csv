@@ -1,59 +1,61 @@
 language,audio_titles,subtitle_titles
-Serbian (Latin),0,2295
-Serbian (Cyrillic),24,0
-Croatian,126,2284
-Bosnian,2,0
-Russian,327,104
-English,1938,2186
-Polish,1729,1743
-Hungarian,1200,1711
-Czech,1184,1679
-Slovenian,84,2309
-Macedonian,0,2298
-Bulgarian,184,1832
-Romanian (Moldova),40,1815
-Spanish (Spain),703,703
-Dutch,21,1099
-French,458,607
-Swedish,14,927
-Danish,13,926
-Finnish,5,911
-Portuguese,17,894
-Norwegian (Bokmål),0,848
-Latvian,37,639
-Estonian,3,672
-Lithuanian,52,587
-Turkish,230,375
-Slovak,190,201
-Greek,4,356
-Italian,131,173
-German,116,160
-Spanish (Latin America),119,152
-Hebrew,6,256
-Portuguese (Brazil),105,153
-Ukrainian,92,115
-English - CC,0,190
-Spanish (Latin America) - CC,0,74
-Icelandic,6,66
+Serbian (Latin),0,2324
+Serbian (Cyrillic),23,0
+Croatian,129,2316
+Bosnian,6,0
+Russian,334,171
+English,1987,2225
+Polish,1807,1820
+Hungarian,1257,1768
+Czech,1236,1734
+Slovenian,84,2334
+Macedonian,0,2326
+Bulgarian,181,1894
+Romanian (Moldova),44,1876
+Spanish (Spain),766,764
+French,507,669
+Dutch,20,1118
+Swedish,65,954
+Danish,36,952
+Portuguese,44,930
+Finnish,5,934
+Norwegian (Bokmål),0,880
+Latvian,39,690
+Estonian,2,724
+Lithuanian,45,641
+Turkish,263,399
+Slovak,194,244
+Greek,4,413
+Italian,164,247
+German,142,230
+Hebrew,5,306
+Spanish (Latin America),128,171
+Portuguese (Brazil),114,171
+Ukrainian,98,162
+English - CC,0,258
+Spanish (Latin America) - CC,0,84
+Icelandic,4,72
+Japanese,33,0
 Catalan,17,12
-Japanese,27,0
-Portuguese (Brazil) - CC,0,23
+Portuguese (Brazil) - CC,0,24
 Mandarin,6,0
 No Linguistic Content,6,0
 Norwegian,6,0
-French Canadian,3,0
 Georgian,3,0
+Indonesian,2,1
 Spanish (Argentinian),3,0
 Thai,3,0
 Afrikaans,2,0
+French Canadian,2,0
 Hindi,2,0
 Kazakh,2,0
+Mandarin (Taiwan),2,0
 Armenian,1,0
 Basque,0,1
+Belarusian,1,0
 Cantonese,1,0
 Filipino,1,0
-Flemish,1,0
 Galician,1,0
-Khmer,1,0
+Korean,1,0
 Luxembourgish,1,0
 Punjabi,1,0

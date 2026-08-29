@@ -8,6 +8,7 @@
   let S=window.__S; if(!S||!S.t){try{S=JSON.parse(localStorage.getItem(KEY));window.__S=S;}catch(e){return 'no-state';}}
   if(!S||!S.t)return 'no-state (run step 1 first)';
   if(window.__hbRunning)return 'already-running';
+  const H=window.__H; if(!H)return 'NO-HEADERS (run 00-api-headers.js first)';
   const O='https://default.any-emea.prd.api.hbomax.com';
   const P='include=default&decorators=viewingHistory,isFavorite,contentAction,badges';
   const undone=Object.values(S.t).filter(t=>!t.ld);
@@ -19,7 +20,7 @@
     await pmap(undone,8,async(t)=>{
       if(window.__hbThrottle)return;
       try{
-        const r=await fetch(`${O}/cms/routes/${t.r}/${t.i}?${P}`,{credentials:'include'});
+        const r=await fetch(`${O}/cms/routes/${t.r}/${t.i}?${P}`,{credentials:'include',headers:H});
         if(r.status===429||r.status===403){window.__hbThrottle=true;return;}
         if(r.status!==200){t.ld=1;t.e='h'+r.status;window.__hbErr++;return;}
         const j=await r.json();const inc=j.included||[];const edits=inc.filter(it=>it.type==='edit');

@@ -18,8 +18,8 @@ HBO Max in the Adria region carries a lot of Balkan content and near-universal S
 player gives you no way to ask *"which titles actually have Serbian audio?"* or *"what's dubbed vs.
 native?"*. This project answers that question offline.
 
-It's a single-page catalogue of **~2,406 titles** (1,351 movies + 1,055 series) harvested from HBO
-Max's content API for a logged-in Serbia account. For every title it stores metadata only — title,
+It's a single-page catalogue of **~2,405 titles** (1,386 movies + 1,019 series, harvest of 2026-08-29)
+pulled from HBO Max's content API for a logged-in Serbia account. For every title it stores metadata only — title,
 description, cover-image URL, year, seasons/episodes, genres, age rating — plus the **complete list of
 audio and subtitle languages**. The web UI then lets you filter by those languages, so a Serbian
 learner can zero in on native ex-Yugoslav productions, Serbian/Croatian dubs, or anything with SR/HR
@@ -64,8 +64,9 @@ call — once `catalog.json` exists, the site is just three static files.
 ```
   HBO Max content API                       (harvest, in a logged-in Chrome tab,
   default.any-emea.prd.api.hbomax.com         driven by Claude-in-Chrome javascript_tool)
-        │  cookie auth (credentials:'include')
+        │  cookie auth (credentials:'include') + the app's own client headers
         ▼
+  scripts/00-api-headers.js         ──► window.__H  (the x-disco-*/x-device-info headers the SPA sends)
   scripts/01-enumerate-catalog.js   ──► window.localStorage['hbocat_v1']  (resumable state)
   scripts/02-harvest-languages.js   ──►   { titles: { id: {name, audio[], subs[], …} } }
   scripts/01c-enrich-ratings.js     ──►
@@ -117,17 +118,22 @@ a live, logged-in HBO Max browser session. The full step-by-step (with API detai
 
 1. Chrome open and logged into HBO Max, **region Serbia**, on a `play.hbomax.com` tab; connect
    Claude-in-Chrome to it.
-2. Paste, in order, into the page via `javascript_tool`:
+2. Paste `scripts/00-api-headers.js` **first**: the API rejects plain cookie-auth calls with HTTP 400
+   unless they carry the `x-disco-client` / `x-disco-params` / `x-device-info` headers the web app sends,
+   so this script borrows them from one of the app's own requests into `window.__H`.
+3. Wipe the previous harvest with `localStorage.removeItem('hbocat_v1')`. Skipping this makes the run a
+   top-up rather than a refresh — titles HBO has *dropped* would stay in the catalogue forever.
+4. Paste, in order, into the page via `javascript_tool`:
    `scripts/01-enumerate-catalog.js` → `scripts/02-harvest-languages.js` (poll with
    `scripts/02b-progress.js` until finished) → `scripts/01c-enrich-ratings.js`.
    State accumulates in `localStorage['hbocat_v1']` and the sweep is resumable.
-3. `scripts/03-export-base64.js` injects a COPY button and returns its `{x,y}`. Do a **real** click on
-   it (a trusted gesture is required to grant clipboard access), then on the host:
-   `pbpaste | base64 -D > site/catalog.json`. Verify it parses and `count` ≈ 2,400.
-4. `python3 scripts/06-add-popularity.py` — adds the `pop` score (used by the default "most popular"
+5. `scripts/03-export-base64.js` injects a COPY button and returns its `{x,y}`. Do a **real** click on
+   it (a trusted gesture is required to grant clipboard access), aiming with a **fresh** screenshot, then
+   on the host: `pbpaste | base64 -D > site/catalog.json`. Verify it parses and `count` ≈ 2,400.
+6. `python3 scripts/06-add-popularity.py` — adds the `pop` score (used by the default "most popular"
    sort) by matching titles against TMDb's keyless export.
-5. `python3 scripts/04-build-from-json.py` — regenerates the two CSVs in `data/` from the JSON.
-6. Deploy (below).
+7. `python3 scripts/04-build-from-json.py` — regenerates the two CSVs in `data/` from the JSON.
+8. Deploy (below).
 
 The scripts are pasted into the browser rather than run with Node — see HANDOFF.md §6 for why (the
 site blocks programmatic downloads; the clipboard is the working data-out bridge).
@@ -142,13 +148,14 @@ hbo/
 ├── .gitignore                      ← ignores .DS_Store
 ├── site/                           ← the deployable static site
 │   ├── index.html                  ← the entire UI (HTML+CSS+JS, self-contained, ~25 KB)
-│   └── catalog.json                ← embedded catalogue data (~1.8 MB, ~2,394 shown titles)
+│   └── catalog.json                ← embedded catalogue data (~1.8 MB, ~2,405 shown titles)
 ├── data/                           ← derived / source data (not needed by the site at runtime)
 │   ├── hbo-catalog-full.csv        ← flat CSV of every title (built by script 04)
 │   ├── languages-matrix.csv        ← language → #titles-with-audio / #titles-with-subs (script 04)
 │   ├── hbo-max-sr-hr-AUDIO.md      ← earlier pass: the SR/HR-audio titles categorised (native vs dub)
 │   └── hbo-max-sr-hr-catalog.csv   ← earlier audio-focused CSV (superseded by hbo-catalog-full.csv)
 ├── scripts/                        ← the harvest → build → deploy pipeline
+│   ├── 00-api-headers.js           ← [browser] capture the client headers the API now demands
 │   ├── 01-enumerate-catalog.js     ← [browser] enumerate all titles + metadata + cover URLs
 │   ├── 01c-enrich-ratings.js       ← [browser] add age/maturity ratings
 │   ├── 02-harvest-languages.js     ← [browser] per-title audio/subtitle lists + seasons/episodes

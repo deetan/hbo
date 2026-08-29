@@ -1,14 +1,17 @@
 # HBO Max → Serbian-learning catalogue — HANDOFF
 
-**Date:** 2026-06-11 · **For:** continuing this work in a fresh Claude Code session opened in `/Users/dt/projects/hbo`.
+**Date:** 2026-08-29 (latest refresh; first written 2026-06-11) · **For:** continuing this work in a fresh Claude Code session opened in `/Users/dt/projects/hbo`.
 This folder is self-contained. Nothing related to this task remains in the `native-ng` repo.
 
 ---
 
-## ✅ STATUS — DONE (2026-06-11): catalogue is LIVE at https://den.tanaev.su/hbo/
+## ✅ STATUS — LIVE at https://den.tanaev.su/hbo/ · last refreshed **2026-08-29**
 
-The outstanding task in §7 is complete. Built from a fresh full harvest of **2,406 titles**
-(1,351 movies + 1,055 series), all with covers; **2,397** have audio data, **2,338** subtitles.
+The outstanding task in §7 is complete. Latest harvest (**2026-08-29**): **2,416 titles** enumerated
+(1,392 movies + 1,024 series), all with covers, swept with **0 errors** → **2,405 shown** after dropping
+the 11 "(with ASL)" dupes; **2,397** have audio data, **2,342** subtitles, **2,409** an age rating.
+Content drift vs. the 2026-06-11 pass: **+165 / −154 titles** (2,240 unchanged), **SR/HR audio 137 → 145**
+— see §8.
 
 - **`site/index.html`** — self-contained browsable catalogue (vanilla JS, no deps): text search,
   scrollable sticky sidebar, **Тип** (Фильмы/Сериалы/Детское) + **Год** + **Озвучка/аудио** +
@@ -19,8 +22,9 @@ The outstanding task in §7 is complete. Built from a fresh full harvest of **2,
 - **`site/catalog.json`** — ~1.8 MB, friendly schema (see `scripts/03-export-base64.js`). Stores RAW track
   names; the UI normalises role suffixes (`- Original / - Audio Description / - SDH`) and, **for audio only**,
   the script qualifier (`Serbian (Cyrillic)` → `Serbian`; subtitles keep the script). `rating` = age rating.
-  Export (`03`) **drops the 12 "(with ASL)"/"(with BASL)" sign-language dupe editions** (`/\bB?ASL\b/`) → 2,394 shown.
-- **`data/languages-matrix.csv`** (58 langs) + **`data/hbo-catalog-full.csv`** (2,406 rows) — the language DB.
+  Export (`03`) **drops the "(with ASL)"/"(with BASL)" sign-language dupe editions** (`/\bB?ASL\b/`;
+  11 of them in the 2026-08-29 pass, 12 in the first) → 2,405 shown.
+- **`data/languages-matrix.csv`** (60 langs) + **`data/hbo-catalog-full.csv`** (2,405 rows) — the language DB.
 - **Deploy:** nginx static on the `reports` server (144.124.242.180). Web root `/opt/den-tanaev/public`,
   `location / { try_files $uri $uri/ }` — so files dropped in `…/public/hbo/` serve at `/hbo/` with
   **no nginx change**. `noindex` meta set (personal tool on a public domain). Public, no auth (the site's
@@ -29,16 +33,29 @@ The outstanding task in §7 is complete. Built from a fresh full harvest of **2,
 ### To REFRESH the catalogue later (HBO content changes over time)
 1. Chrome open + logged into HBO Max (region Serbia). Connect Claude-in-Chrome; **dedicated tab** on
    `play.hbomax.com` (the harvest is resumable via `localStorage['hbocat_v1']`, so a stray reload is fine).
-2. `javascript_tool` paste, in order: `scripts/01-enumerate-catalog.js` → `scripts/02-harvest-languages.js`
+2. **`scripts/00-api-headers.js` FIRST** — since ~2026-08 the API 400s without the app's own
+   `x-disco-client` / `x-disco-params` / `x-device-info` headers. It wraps `fetch`, clicks a nav link so the
+   SPA issues one call of its own, and parks the captured headers in `window.__H` (steps 01/01c/02 read it).
+   Returns `{captured:true, apiStatus:200}` — if `captured:false`, click **Movies**/**Series** in the site nav
+   with the real `computer` tool and re-run it. See §5 "Required client headers".
+3. **`localStorage.removeItem('hbocat_v1')`** before step 01 — this is what makes it a *refresh* rather than
+   a top-up. Step 01 short-circuits (`resumed:true`) once the stored state holds ≥2000 titles, and it only
+   ever *adds* titles; **titles pulled from HBO would otherwise linger forever**. Wiping costs one extra
+   ~3-minute sweep and is the only way removals show up.
+4. `javascript_tool` paste, in order: `scripts/01-enumerate-catalog.js` → `scripts/02-harvest-languages.js`
    (poll `scripts/02b-progress.js` until `finished:true`) → `scripts/01c-enrich-ratings.js` (age ratings,
    ~15s) → `scripts/03-export-base64.js` (returns button `{x,y}`).
    ⚠ Clipboard race: if the host paste length ≠ the button's reported b64 length, the clipboard was
    clobbered (you copied something else) — re-click the button and paste again immediately.
-3. **Real** `computer` left_click on that button → on host: `pbpaste | base64 -D > site/catalog.json` (or the
-   python one-liner in script 03's header). Validate it parses & `count==2406`-ish.
-4. `python3 scripts/06-add-popularity.py` (matches titles to TMDb's keyless popularity export → adds `pop`;
-   ~80% match, drives the default "Сначала популярные" sort) → `python3 scripts/04-build-from-json.py` (CSVs).
-5. `bash scripts/05-deploy.sh` (rsync + verify).
+5. **Real** `computer` left_click on that button — take a **fresh screenshot first** and click the button as
+   it appears *there*: click coords are interpreted in the frame of the most recent screenshot, and a stale
+   frame silently misses (the button text stays `COPY base64` instead of `COPIED b64 ✓ <len>`).
+   Then on host: `pbpaste | base64 -D > site/catalog.json` (or the python one-liner in script 03's header).
+   Validate it parses & `count==2400`-ish.
+6. `python3 scripts/06-add-popularity.py` (matches titles to TMDb's keyless popularity export → adds `pop`;
+   ~81% match, drives the default "Сначала популярные" sort) → `python3 scripts/04-build-from-json.py` (CSVs).
+7. Serve `site/` over HTTP and sanity-check the header count + a language facet against §8, then
+   `bash scripts/05-deploy.sh` (rsync + verify).
 
 ---
 
@@ -129,6 +146,22 @@ The catalogue endpoints accept the session **cookie**. From a page on `play.hbom
 API directly with `fetch(url, {credentials:'include'})` — **no bearer token needed**. (Do NOT scrape tokens
 from storage; it's unnecessary and was correctly blocked once.)
 
+### Required client headers (new — broke the harvest between 2026-06 and 2026-08)
+Cookie auth alone is **no longer enough**. A bare `fetch(url,{credentials:'include'})` now returns
+**HTTP 400** with:
+```json
+{"errors":[{"code":"invalid.headers","detail":"disco_client is missing"},
+           {"code":"invalid.headers","detail":"disco_params is missing"},
+           {"code":"invalid.headers","detail":"disco_device_info is missing"}]}
+```
+The three headers are **`x-disco-client`**, **`x-disco-params`** and **`x-device-info`** (note the last one
+is *not* `x-disco-…`, though the error calls it `disco_device_info` — match on `/^(x-)?(disco|device)/i`).
+They are client/device descriptors the SPA composes at runtime; don't try to reconstruct them.
+`scripts/00-api-headers.js` wraps `window.fetch`, lets the app make one of its own API calls, and keeps
+whatever it sent in `window.__H` — which 01/01c/02 pass straight back to `fetch`. The values are **never
+read out of the page or written to disk**; they live only in that tab. This is the same principle as the
+cookie: reuse the live session, store nothing.
+
 ### API base + endpoints
 - Base: `https://default.any-emea.prd.api.hbomax.com`
 - Common query: `include=default&decorators=viewingHistory,isFavorite,contentAction,badges`
@@ -147,7 +180,8 @@ Union the `*-a-z` collections across both pages. Items appear as `type:"show"` (
 `attributes`: `name, originalName, showType (MOVIE|SERIES), description, longDescription, premiereDate,
 firstAvailableDate, isKidsContent, isFamilyContent`, and an `images` relationship. Movie-vs-series is the
 page you found it on (movies route → `/movie/{id}`, series route → `/show/{id}`).
-Previous counts: **1,351 movies + 1,055 series = 2,406 unique** (12 movie A–Z genres, 15 series A–Z genres).
+Counts: **1,392 movies + 1,024 series = 2,416 unique** as of 2026-08-29 (1,351 + 1,055 = 2,406 on
+2026-06-11). The A–Z genre split has been stable at **12 movie + 15 series** collections across both passes.
 
 ### Per-title language extraction (the only source of real language lists)
 Language data lives on `included[]` resources of **`type:"edit"`** → `attributes.audioTracks` (array of
@@ -228,8 +262,21 @@ verify they're fetchable without auth first). Confirm preference before bulk-dow
 
 ---
 
-## 8. Prior-pass results (for sanity-checking the re-run)
+## 8. Pass results (for sanity-checking the re-run)
 
+### 2026-08-29 pass (current — `site/catalog.json`)
+- **2,416** enumerated (1,392 movies + 1,024 series) → **2,405** shown (1,386 + 1,019) after ASL dupes.
+- **SR/HR audio: 145.** Audio facet chips: Croatian **129**, Serbian **23**, Bosnian **6**, Russian **334**
+  (the three BCS chips overlap, hence 158 > 145). **SR/HR subtitles: 2,324** (~97%). **60** languages.
+- Age ratings on 2,409; distribution `{AL:424, 6:208, 9:271, 12:910, 14:73, 16:519, 18:4}`.
+- TMDb popularity matched **1,960/2,405 (81%)**.
+- **Drift vs. 2026-06-11: +165 / −154 / 2,240 kept.** Notable BCS-audio *arrivals*: The Addams Family 1&2,
+  GOAT, Peter Pan (2003), Sun Never Again, Testament, I Know Your Soul, plus several Croatian originals
+  (Death of the Little Match Girl, Divljaci, You Carry Me, The Second Diary of Paulina P.). Notable
+  BCS-audio *departures*: A Minecraft Movie (both editions), the three Trolls films, Migration,
+  Paddington in Peru, Ninjago, Peppa Pig — i.e. the kids-dub shelf rotated hardest.
+
+### 2026-06-11 pass (first full harvest)
 - 2,406 titles total (1,351 movies + 1,055 series).
 - **SR/HR audio: 138** = 56 native (48 movies + 8 series) + 82 dub (31 movies + 51 series).
   - Serbian audio: 25 (16 dubbed animated films w/ Serbian-Cyrillic dub + 9 native Serbian productions:

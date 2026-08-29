@@ -8,7 +8,8 @@
 (async () => {
   const O='https://default.any-emea.prd.api.hbomax.com';
   const P='include=default&decorators=viewingHistory,isFavorite,contentAction,badges';
-  const f=u=>fetch(u,{credentials:'include'}).then(r=>r.json());
+  const H=window.__H; if(!H) return 'NO-HEADERS (run 00-api-headers.js first)';
+  const f=u=>fetch(u,{credentials:'include',headers:H}).then(r=>r.json());
   const pmap=async(arr,n,fn)=>{let i=0;const w=Array.from({length:n},async()=>{while(i<arr.length){const k=i++;try{await fn(arr[k]);}catch(e){}}});await Promise.all(w);};
   const S=window.__S||JSON.parse(localStorage.getItem('hbocat_v1')); window.__S=S;
   function applyRatings(cj){
