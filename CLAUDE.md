@@ -11,7 +11,7 @@ Pass this rule through to any subagents you spawn.
 A self-contained, dependency-free web catalogue of HBO Max (Serbia / Adria) content, built to help the
 owner learn Serbian by finding titles with Serbian/Croatian/Bosnian (and Russian) audio or subtitles.
 Data is harvested from HBO's content API, baked into `site/catalog.json`, and browsed by a single
-static `site/index.html`. Live at <https://den.tanaev.su/hbo/>.
+static `site/index.html`. Live at <https://tanaev.dev/hbo/>.
 
 Read, in order:
 1. **`HANDOFF.md`** — the authoritative context: the reverse-engineered HBO Max API playbook, the

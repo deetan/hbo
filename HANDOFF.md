@@ -5,7 +5,7 @@ This folder is self-contained. Nothing related to this task remains in the `nati
 
 ---
 
-## ✅ STATUS — LIVE at https://den.tanaev.su/hbo/ · last refreshed **2026-08-29**
+## ✅ STATUS — LIVE at https://tanaev.dev/hbo/ · last refreshed **2026-08-29**
 
 The outstanding task in §7 is complete. Latest harvest (**2026-08-29**): **2,416 titles** enumerated
 (1,392 movies + 1,024 series), all with covers, swept with **0 errors** → **2,405 shown** after dropping

@@ -8,7 +8,7 @@ finding what's watchable in Serbian, Croatian, Bosnian (and Russian) audio or su
 
 **Status:** one-off personal tool, complete & live · **Stack:** vanilla HTML/CSS/JS (no framework, no
 dependencies, no backend) + a few Python/JS harvest scripts · **Live at:**
-<https://den.tanaev.su/hbo/> · **Data:** embedded as a static `site/catalog.json` (~1.8 MB).
+<https://tanaev.dev/hbo/> · **Data:** embedded as a static `site/catalog.json` (~1.8 MB).
 
 ---
 
@@ -35,7 +35,7 @@ everywhere. Cards flag priority-language availability with `AUD` / `SUB` badges.
 
 ## Screenshot / example
 
-No image is committed. To see it, open <https://den.tanaev.su/hbo/> or serve `site/` locally (below).
+No image is committed. To see it, open <https://tanaev.dev/hbo/> or serve `site/` locally (below).
 The UI is a dark, poster-grid catalogue: a search bar up top, a scrollable left sidebar of facets
 (Тип / Год / Озвучка-аудио / Субтитры / Жанр), a poster grid with live result counts, and a detail
 modal per title listing every audio & subtitle language with a "Открыть на HBO Max" link. The UI
@@ -81,7 +81,7 @@ call — once `catalog.json` exists, the site is just three static files.
   site/index.html  ── fetch('./catalog.json') ──►  faceted UI (all filtering client-side, in-browser)
         │
         ▼  scripts/05-deploy.sh  (rsync over ssh)
-  nginx static host  ──►  https://den.tanaev.su/hbo/
+  nginx static host  ──►  https://tanaev.dev/hbo/
 ```
 
 External systems it touches: HBO Max / WBD "Beam" content API (read-only, cookie auth, harvest only);
